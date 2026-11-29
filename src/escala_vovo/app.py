@@ -227,7 +227,7 @@ def render_calendario_periodo():
     col1, col2 = st.columns(2)
     with col1:
         data_inicio = st.date_input(
-            "Data de início",
+            "Data inicial",
             value=date(2026, 11, 1),
             min_value=date(2026, 11, 1),
             max_value=date(2027, 12, 31),
@@ -235,7 +235,7 @@ def render_calendario_periodo():
         )
     with col2:
         data_fim = st.date_input(
-            "Data de fim",
+            "Data final",
             value=date(2026, 12, 31),
             min_value=date(2026, 11, 1),
             max_value=date(2027, 12, 31),
@@ -334,7 +334,7 @@ def render_calendario_periodo():
                         f'<div class="{classe_hoje}" '
                         f'style="background:{bg}; border-left:4px solid {border}; '
                         f'border-radius:8px; padding:8px; margin:4px 0; min-height:110px;">'
-                        f'{badge_hoje}'
+                        #f'{badge_hoje}'
                         f'<div style="font-weight:bold; font-size:0.95em; color:#2c3e50; '
                         f'font-family:monospace; margin-bottom:2px;">'
                         f'{dia_corrente.strftime("%d/%m/%y")}</div>'
@@ -345,8 +345,8 @@ def render_calendario_periodo():
                     for c in cuidadores_dia:
                         card_html += (
                             f'<div style="background:{c.get("cor", "#3498db")}; '
-                            f'color:white; border-radius:4px; padding:3px 6px; '
-                            f'margin:2px 0; font-size:0.7em; '
+                            f'color:white; border-radius:4px; padding:4px 6px; '
+                            f'margin:2px 0; font-size:0.85em; font-weight:500; '
                             f'white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'
                             f'{c["nome"]}</div>'
                         )
@@ -471,8 +471,8 @@ with tab1:
                     if cuidador:
                         card_html += (
                             f'<div style="background:{cuidador["cor"]};color:white;'
-                            f'border-radius:5px;padding:3px 6px;margin:2px 0;'
-                            f'font-size:0.75em;">{cuidador["nome"]}</div>'
+                            f'border-radius:5px;padding:4px 6px;margin:2px 0;'
+                            f'font-size:0.85em;font-weight:500;">{cuidador["nome"]}</div>'
                         )
 
                 card_html += '</div>'
@@ -547,6 +547,10 @@ if tab2 is not None:
     with tab2:
         st.markdown("### 👥 Gerenciar Cuidadores")
 
+        # Inicializa estado de edição
+        if "editando_cuidador" not in st.session_state:
+            st.session_state["editando_cuidador"] = None
+
         todos_cuidadores = get_cuidadores_dict().values()
 
         if todos_cuidadores:
@@ -555,7 +559,8 @@ if tab2 is not None:
             filtro = st.radio(
                 "Mostrar",
                 ["Todos", "Ativos", "Inativos"],
-                horizontal=True
+                horizontal=True,
+                key="filtro_cuidadores"
             )
 
             if filtro == "Ativos":
@@ -571,7 +576,73 @@ if tab2 is not None:
                 st.info(f"Nenhum cuidador {filtro.lower()} encontrado.")
             else:
                 for c in cuidadores_filtrados:
-                    col1, col2, col3, col4 = st.columns([3, 1, 1, 1])
+                    # ============================================
+                    # MODO EDIÇÃO
+                    # ============================================
+                    if st.session_state["editando_cuidador"] == c['id']:
+                        st.markdown(f"#### ✏️ Editando: {c['nome']}")
+                        with st.form(f"form_edit_cuidador_{c['id']}"):
+                            nome_e = st.text_input(
+                                "Nome",
+                                value=c['nome'],
+                                key=f"edit_nome_{c['id']}"
+                            )
+                            telefone_e = st.text_input(
+                                "Telefone (opcional)",
+                                value=c.get('telefone') or '',
+                                key=f"edit_tel_{c['id']}"
+                            )
+                            cor_e = st.color_picker(
+                                "Cor",
+                                c.get('cor', '#3498db'),
+                                key=f"edit_cor_{c['id']}"
+                            )
+
+                            st.markdown("**Disponibilidade:**")
+                            col_a, col_b = st.columns(2)
+                            with col_a:
+                                pode_sabado_e = st.checkbox(
+                                    "Trabalha aos sábados",
+                                    value=c.get('pode_sabado', True),
+                                    key=f"edit_sab_{c['id']}"
+                                )
+                            with col_b:
+                                pode_domingo_e = st.checkbox(
+                                    "Trabalha aos domingos",
+                                    value=c.get('pode_domingo', True),
+                                    key=f"edit_dom_{c['id']}"
+                                )
+
+                            col_salvar, col_cancelar = st.columns(2)
+                            with col_salvar:
+                                if st.form_submit_button("💾 Salvar", use_container_width=True):
+                                    if nome_e:
+                                        repo.atualizar_cuidador(
+                                            c['id'],
+                                            nome=nome_e,
+                                            telefone=telefone_e or None,
+                                            cor=cor_e,
+                                            pode_sabado=pode_sabado_e,
+                                            pode_domingo=pode_domingo_e,
+                                        )
+                                        limpar_cache()
+                                        st.session_state["editando_cuidador"] = None
+                                        st.success("✅ Cuidador atualizado!")
+                                        st.rerun()
+                                    else:
+                                        st.error("Nome é obrigatório!")
+                            with col_cancelar:
+                                if st.form_submit_button("❌ Cancelar", use_container_width=True):
+                                    st.session_state["editando_cuidador"] = None
+                                    st.rerun()
+
+                        st.markdown("---")
+                        continue
+
+                    # ============================================
+                    # MODO VISUALIZAÇÃO
+                    # ============================================
+                    col1, col2, col3, col4, col5 = st.columns([3, 1, 1, 1, 1])
 
                     with col1:
                         st.markdown(
@@ -589,6 +660,11 @@ if tab2 is not None:
                             st.markdown("**❌ Inativo**")
 
                     with col3:
+                        if st.button("✏️", key=f"edit_{c['id']}", help="Editar"):
+                            st.session_state["editando_cuidador"] = c['id']
+                            st.rerun()
+
+                    with col4:
                         if c['ativo']:
                             if st.button("Desativar", key=f"toggle_{c['id']}"):
                                 repo.atualizar_cuidador(c['id'], ativo=False)
@@ -600,45 +676,13 @@ if tab2 is not None:
                                 limpar_cache()
                                 st.rerun()
 
-                    with col4:
+                    with col5:
                         if st.button("🗑️", key=f"del_{c['id']}"):
                             repo.remover_cuidador(c['id'])
                             limpar_cache()
                             st.rerun()
         else:
             st.info("Nenhum cuidador cadastrado ainda.")
-
-        st.markdown("---")
-        st.markdown("### ➕ Adicionar Cuidador")
-
-        with st.form("form_cuidador"):
-            nome = st.text_input("Nome")
-            telefone = st.text_input("Telefone (opcional)")
-            cor = st.color_picker("Cor", "#3498db")
-
-            st.markdown("**Disponibilidade:**")
-            col_a, col_b = st.columns(2)
-            with col_a:
-                pode_sabado = st.checkbox("Trabalha aos sábados", value=True)
-            with col_b:
-                pode_domingo = st.checkbox("Trabalha aos domingos", value=True)
-
-            if st.form_submit_button("Adicionar"):
-                if nome:
-                    novo = Cuidador(
-                        id=str(uuid.uuid4())[:8],
-                        nome=nome,
-                        telefone=telefone or None,
-                        cor=cor,
-                        pode_sabado=pode_sabado,
-                        pode_domingo=pode_domingo,
-                    )
-                    repo.adicionar_cuidador(novo)
-                    limpar_cache()
-                    st.success(f"✅ {nome} adicionado!")
-                    st.rerun()
-                else:
-                    st.error("Preencha o nome!")
 
 # ============================================
 # TAB 3: CONFIGURAÇÕES (apenas admin)
@@ -658,12 +702,17 @@ if tab3 is not None:
 
         st.markdown("---")
 
-        if st.button("🗑️ Limpar TODOS os dados", type="secondary"):
-            if st.checkbox("Confirmo que quero apagar tudo"):
-                repo.limpar_tudo()
-                limpar_cache()
-                st.success("Dados apagados!")
-                st.rerun()
+        # ⚠️ Botão de limpar tudo DESABILITADO temporariamente
+        # Para reabilitar, descomente o bloco abaixo:
+        #
+        # if st.button("🗑️ Limpar TODOS os dados", type="secondary"):
+        #     if st.checkbox("Confirmo que quero apagar tudo"):
+        #         repo.limpar_tudo()
+        #         limpar_cache()
+        #         st.success("Dados apagados!")
+        #         st.rerun()
+
+        st.info("🔒 Função de limpeza temporariamente desabilitada")
 
 # ============================================
 # RODAPÉ
