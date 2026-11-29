@@ -171,6 +171,13 @@ with st.sidebar:
 # FUNÇÃO: CALENDÁRIO POR PERÍODO (CONSOLIDADO)
 # ============================================
 def render_calendario_periodo():
+    # ============================================
+    # DEFINIÇÕES (ANTES DE QUALQUER USO)
+    # ============================================
+    # weekday() retorna: 0=segunda, 1=terça, ..., 6=domingo
+    DIAS_NOMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+    DIAS_CURTOS_HEADER = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+
     st.markdown("### 📊 Relatório Calendário por Período")
 
     col1, col2 = st.columns(2)
@@ -195,10 +202,9 @@ def render_calendario_periodo():
         st.error("⚠️ Data de início deve ser anterior à data de fim!")
         return
 
-    # ⚠️ USA listar_turnos() (que já existe) e filtra em memória
+    # Usa listar_turnos() e filtra em memória
     todos_turnos = repo.listar_turnos()
 
-    # Filtra em memória pelo período
     turnos_periodo = []
     for t in todos_turnos:
         try:
@@ -224,14 +230,9 @@ def render_calendario_periodo():
         if cuidador:
             turnos_por_data[data_str].append(cuidador)
 
-    # ============================================
-    # CABEÇALHO: DOMINGO PRIMEIRO
-    # ============================================
-    DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-    DIAS_NOMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]
-
     st.markdown("---")
 
+    # Cabeçalho (domingo primeiro)
     header_cols = st.columns(7)
     for i, dia_semana in enumerate(DIAS_CURTOS_HEADER):
         with header_cols[i]:
@@ -243,7 +244,7 @@ def render_calendario_periodo():
             )
 
     # ============================================
-    # CALENDÁRIO CONSOLIDADO
+    # CALENDÁRIO CONSOLIDADO (domingo primeiro)
     # ============================================
     def offset_ate_domingo(d):
         return (d.weekday() + 1) % 7
@@ -260,7 +261,6 @@ def render_calendario_periodo():
         cols = st.columns(7)
         for i in range(7):
             with cols[i]:
-                # Fora do período
                 if dia_corrente < data_inicio or dia_corrente > data_fim:
                     st.markdown(
                         f"<div style='background:#f0f0f0; border-radius:8px; "
@@ -318,119 +318,7 @@ def render_calendario_periodo():
         "</div>",
         unsafe_allow_html=True
     )
-
-    # ============================================
-    # CABEÇALHO: DOMINGO PRIMEIRO (só nessa aba)
-    # ============================================
-    # ⚠️ ATENÇÃO: weekday() retorna 0=segunda, 6=domingo
-    # Por isso, a lista DEVE estar na ordem do Python:
-    DIAS_NOMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
-
-    # Para o CABEÇALHO (domingo primeiro), usamos lista separada
-    DIAS_CURTOS_HEADER = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-
-    st.markdown("---")
-
-    header_cols = st.columns(7)
-    for i, dia_semana in enumerate(DIAS_CURTOS):
-        with header_cols[i]:
-            st.markdown(
-                f"<div style='text-align:center; font-weight:bold; "
-                f"background:#ecf0f1; padding:8px; border-radius:6px; "
-                f"color:#2c3e50;'>{dia_semana}</div>",
-                unsafe_allow_html=True
-            )
-
-    # ============================================
-    # CALENDÁRIO CONSOLIDADO (sem separação por mês)
-    # ============================================
-    # Encontra o primeiro domingo antes (ou igual) da data de início
-    # weekday(): 0=segunda, 6=domingo
-    # Para domingo como primeiro: precisamos calcular o offset até domingo
-    # Se hoje é domingo (weekday=6), offset = 0
-    # Se hoje é segunda (weekday=0), offset = 1 (volta 1 dia até domingo)
-    # Se hoje é sábado (weekday=5), offset = 6 (volta 6 dias até domingo)
-
-    def offset_ate_domingo(d):
-        """Quantos dias voltar até o domingo anterior (ou 0 se já for domingo)"""
-        # d.weekday(): 0=seg, 1=ter, ..., 5=sáb, 6=dom
-        # Para domingo = 0, seg = 1, ter = 2, ..., sáb = 6
-        return (d.weekday() + 1) % 7
-
-    offset_inicio = offset_ate_domingo(data_inicio)
-    primeiro_domingo = date.fromordinal(data_inicio.toordinal() - offset_inicio)
-
-    # Calcula quantos dias no total
-    total_dias = (data_fim - primeiro_domingo).days + 1
-    # Quantas semanas (linhas) precisamos
-    total_semanas = (total_dias + 6) // 7
-
-    # Itera semana por semana
-    dia_corrente = primeiro_domingo
-
-    for _ in range(total_semanas):
-        cols = st.columns(7)
-        for i in range(7):
-            with cols[i]:
-                # Dia fora do período total (antes do início ou depois do fim)
-                if dia_corrente < data_inicio or dia_corrente > data_fim:
-                    st.markdown(
-                        f"<div style='background:#f0f0f0; border-radius:8px; "
-                        f"padding:8px; min-height:110px; opacity:0.3;'>"
-                        f"<div style='font-weight:bold; color:#999; font-family:monospace;'>"
-                        f"{dia_corrente.strftime('%d/%m/%y')}</div>"
-                        f"<div style='font-size:0.7em; color:#999;'>"
-                        f"{DIAS_NOMES[dia_corrente.weekday()]}</div>"
-                        f"</div>",
-                        unsafe_allow_html=True
-                    )
-                else:
-                    data_iso = dia_corrente.isoformat()
-                    cuidadores_dia = turnos_por_data.get(data_iso, [])
-                    is_fim_semana = dia_corrente.weekday() >= 5
-
-                    bg = "#fff5f5" if is_fim_semana else "#ffffff"
-                    border = "#e74c3c" if is_fim_semana else "#bdc3c7"
-
-                    card_html = (
-                        f'<div style="background:{bg}; border-left:4px solid {border}; '
-                        f'border-radius:8px; padding:8px; margin:4px 0; min-height:110px;">'
-                        f'<div style="font-weight:bold; font-size:0.95em; color:#2c3e50; '
-                        f'font-family:monospace; margin-bottom:2px;">'
-                        f'{dia_corrente.strftime("%d/%m/%y")}</div>'
-                        f'<div style="font-size:0.7em; color:#7f8c8d; '
-                        f'margin-bottom:6px;">{DIAS_NOMES[dia_corrente.weekday()]}</div>'
-                    )
-
-                    for c in cuidadores_dia:
-                        card_html += (
-                            f'<div style="background:{c.get("cor", "#3498db")}; '
-                            f'color:white; border-radius:4px; padding:3px 6px; '
-                            f'margin:2px 0; font-size:0.7em; '
-                            f'white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'
-                            f'{c["nome"]}</div>'
-                        )
-
-                    card_html += '</div>'
-                    st.markdown(card_html, unsafe_allow_html=True)
-
-                dia_corrente = date.fromordinal(dia_corrente.toordinal() + 1)
-
-    # Legenda
-    st.markdown("---")
-    st.markdown(
-        "<div style='display:flex; gap:20px; justify-content:center; "
-        "font-size:0.85em; color:#555;'>"
-        "<div><span style='display:inline-block; width:14px; height:14px; "
-        "background:#fff5f5; border:1px solid #e74c3c; border-radius:3px; "
-        "vertical-align:middle; margin-right:6px;'></span>Fim de semana</div>"
-        "<div><span style='display:inline-block; width:14px; height:14px; "
-        "background:#f0f0f0; border-radius:3px; "
-        "vertical-align:middle; margin-right:6px;'></span>Fora do período</div>"
-        "</div>",
-        unsafe_allow_html=True
-    )
-
+    
 # ============================================
 # TABS PRINCIPAIS
 # ============================================
