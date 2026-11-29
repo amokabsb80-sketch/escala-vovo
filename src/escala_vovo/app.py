@@ -105,6 +105,50 @@ st.markdown("""
         border-radius: 6px;
         font-size: 0.9em;
     }
+    /* ============================================
+       DIA ATUAL - DESTAQUE COM ANIMAÇÃO
+       ============================================ */
+    @keyframes pulse-dia-hoje {
+        0%, 100% {
+            outline-color: #00E5FF;
+            box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7),
+                        0 0 20px 4px rgba(0, 229, 255, 0.4);
+        }
+        50% {
+            outline-color: #7FFF00;
+            box-shadow: 0 0 0 6px rgba(127, 255, 0, 0.3),
+                        0 0 30px 8px rgba(127, 255, 0, 0.5);
+        }
+    }
+    
+    .dia-hoje {
+        outline: 4px solid #00E5FF !important;
+        outline-offset: 3px !important;
+        animation: pulse-dia-hoje 2s ease-in-out infinite !important;
+        transform: scale(1.03);
+        position: relative;
+        z-index: 10;
+    }
+    
+    .dia-hoje .badge-hoje {
+        position: absolute;
+        top: -10px;
+        right: -8px;
+        background: linear-gradient(135deg, #00E5FF, #7FFF00);
+        color: #000;
+        font-size: 0.65em;
+        font-weight: bold;
+        padding: 3px 8px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        z-index: 11;
+        animation: pulse-badge 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-badge {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -280,9 +324,17 @@ def render_calendario_periodo():
                     bg = "#fff5f5" if is_fim_semana else "#ffffff"
                     border = "#e74c3c" if is_fim_semana else "#bdc3c7"
 
+                    # Verifica se é o dia de hoje
+                    is_hoje = (dia_corrente == date.today())
+
+                    classe_hoje = "dia-hoje" if is_hoje else ""
+                    badge_hoje = '<div class="badge-hoje">HOJE</div>' if is_hoje else ""
+
                     card_html = (
-                        f'<div style="background:{bg}; border-left:4px solid {border}; '
+                        f'<div class="{classe_hoje}" '
+                        f'style="background:{bg}; border-left:4px solid {border}; '
                         f'border-radius:8px; padding:8px; margin:4px 0; min-height:110px;">'
+                        f'{badge_hoje}'
                         f'<div style="font-weight:bold; font-size:0.95em; color:#2c3e50; '
                         f'font-family:monospace; margin-bottom:2px;">'
                         f'{dia_corrente.strftime("%d/%m/%y")}</div>'
@@ -318,7 +370,7 @@ def render_calendario_periodo():
         "</div>",
         unsafe_allow_html=True
     )
-    
+
 # ============================================
 # TABS PRINCIPAIS
 # ============================================
@@ -396,9 +448,17 @@ with tab1:
                 bg = "#fff5f5" if dia_info['is_fim_semana'] else "#f8fbff"
                 border = "#e74c3c" if dia_info['is_fim_semana'] else "#3498db"
 
+                # Verifica se é o dia de hoje
+                is_hoje = (dia_info['data'] == date.today())
+
+                classe_hoje = "dia-hoje" if is_hoje else ""
+                badge_hoje = '<div class="badge-hoje">HOJE</div>' if is_hoje else ""
+
                 card_html = (
-                    f'<div style="background:{bg};border-left:4px solid {border};'
+                    f'<div class="{classe_hoje}" '
+                    f'style="background:{bg};border-left:4px solid {border};'
                     f'border-radius:8px;padding:8px;margin:4px 0;min-height:100px;">'
+                    f'{badge_hoje}'
                     f'<div style="font-weight:bold;font-size:1.1em;color:#2c3e50;">'
                     f'{dia_info["dia"]}</div>'
                     f'<div style="color:#7f8c8d;font-size:0.75em;margin-bottom:5px;">'
