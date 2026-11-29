@@ -17,7 +17,6 @@ class Cuidador:
     pode_sabado: bool = True
     pode_domingo: bool = True
 
-
 @dataclass
 class Turno:
     """Representa um turno de cuidado"""
@@ -27,7 +26,7 @@ class Turno:
     hora_inicio: time = time(8, 0)
     hora_fim: time = time(20, 0)
     observacoes: str = ""
-
+    turno: Optional[str] = None   # ← NOVO: Manhã, Tarde, Diurno
 
 @dataclass
 class Escala:

@@ -70,6 +70,7 @@ class SupabaseRepository:
             "hora_inicio": turno.hora_inicio.isoformat(),
             "hora_fim": turno.hora_fim.isoformat(),
             "observacoes": turno.observacoes,
+            "turno": turno.turno,
         }).execute()
 
     def remover_turno(self, turno_id: str):
@@ -93,6 +94,17 @@ class SupabaseRepository:
             self.conn.table("turnos")
             .select("*")
             .eq("cuidador_id", cuidador_id)
+            .execute()
+        )
+        return response.data if response.data else []
+
+    def listar_turnos_periodo(self, data_inicio: date, data_fim: date) -> List[Dict]:
+        """Busca turnos num período (data início e fim)"""
+        response = (
+            self.conn.table("turnos")
+            .select("*")
+            .gte("data", data_inicio.isoformat())
+            .lte("data", data_fim.isoformat())
             .execute()
         )
         return response.data if response.data else []
@@ -155,6 +167,7 @@ class SupabaseRepository:
                 hora_inicio=time.fromisoformat(t["hora_inicio"]),
                 hora_fim=time.fromisoformat(t["hora_fim"]),
                 observacoes=t.get("observacoes", "") or "",
+                turno=t.get("turno"),
             ))
         return turnos
 
