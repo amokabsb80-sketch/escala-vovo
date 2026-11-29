@@ -233,7 +233,7 @@ def render_calendario_periodo():
     st.markdown("---")
 
     header_cols = st.columns(7)
-    for i, dia_semana in enumerate(DIAS_CURTOS):
+    for i, dia_semana in enumerate(DIAS_CURTOS_HEADER):
         with header_cols[i]:
             st.markdown(
                 f"<div style='text-align:center; font-weight:bold; "
@@ -322,8 +322,12 @@ def render_calendario_periodo():
     # ============================================
     # CABEÇALHO: DOMINGO PRIMEIRO (só nessa aba)
     # ============================================
-    DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-    DIAS_NOMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]
+    # ⚠️ ATENÇÃO: weekday() retorna 0=segunda, 6=domingo
+    # Por isso, a lista DEVE estar na ordem do Python:
+    DIAS_NOMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
+
+    # Para o CABEÇALHO (domingo primeiro), usamos lista separada
+    DIAS_CURTOS_HEADER = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 
     st.markdown("---")
 
