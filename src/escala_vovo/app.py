@@ -196,11 +196,29 @@ with st.sidebar:
 
     st.markdown("## 📅 Filtro")
     anos = CalendarService.get_anos_disponiveis()
-    ano = st.selectbox("Ano", anos, index=0)
+
+    # Define o ano atual (ou o mais próximo disponível)
+    hoje = date.today()
+    ano_atual = hoje.year
+
+    if ano_atual in anos:
+        index_ano = anos.index(ano_atual)
+    else:
+        index_ano = 0
+
+    ano = st.selectbox("Ano", anos, index=index_ano)
 
     meses = CalendarService.get_meses(ano)
     nomes_meses = [m[1] for m in meses]
-    mes_nome = st.selectbox("Mês", nomes_meses)
+    meses_numeros = [m[0] for m in meses]
+
+    # Define o mês atual (se o ano for o atual e o mês está disponível)
+    if ano == ano_atual and hoje.month in meses_numeros:
+        index_mes = meses_numeros.index(hoje.month)
+    else:
+        index_mes = 0
+
+    mes_nome = st.selectbox("Mês", nomes_meses, index=index_mes)
     mes = [m[0] for m in meses if m[1] == mes_nome][0]
 
     st.markdown("---")
