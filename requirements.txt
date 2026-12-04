@@ -1,10 +1,20 @@
-streamlit>=1.62
+streamlit>=1.28.0
 pandas>=2.0.0
+plotly>=5.17.0
+openpyxl>=3.1.0
+requests>=2.31.0
+Pillow>=10.0.0
+numpy>=1.24.0
 python-dateutil>=2.8.0
-streamlit-calendar>=1.3.0
-passlib
+passlib>=1.7.4
 bcrypt==4.0.1
 st-supabase-connection==2.2.1
+
+# Versões fixas para resolver o conflito do Supabase
 supabase==2.22.0
+supabase-auth==2.12.3
+supabase-functions==0.10.1
+postgrest==1.1.1
 storage3==0.12.1
+realtime==2.7.0
 httpx<0.29
